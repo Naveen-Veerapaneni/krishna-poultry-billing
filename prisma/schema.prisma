@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  ACCOUNTS_MANAGER
+  BILLING_SUPERVISOR
+}
+
+enum CustomerCategory {
+  WHOLESALE_TRADER
+  LOCAL_SHOP
+  WALK_IN
+}
+
+enum BillStatus {
+  DRAFT_WEIGHING
+  PENDING_RATE
+  FINALIZED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_UPI
+  SPLIT
+}
+
+model SystemSetting {
+  id                String   @id @default("DEFAULT")
+  companyName       String   @default("KRISHNA POULTRY FARMS")
+  companyLogoUrl    String?
+  labourRatePerBird Decimal  @default(0.40) @db.Decimal(10, 2)
+  updatedAt         DateTime @updatedAt
+}
+
+model Branch {
+  id         String       @id @default(cuid())
+  branchCode String       @unique
+  name       String
+  place      String
+  contactNo  String?
+  farms      String[]     @default([])
+  isActive   Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  staff      User[]
+  bills      Bill[]
+  payments   PaymentLog[]
+}
+
+model User {
+  id                  String       @id @default(cuid())
+  staffId             String       @unique
+  fullName            String
+  role                UserRole
+  passwordHash        String?
+  pinHash             String?
+  isActive            Boolean      @default(true)
+  lastLoginAt         DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  branchId            String?
+  branch              Branch?      @relation(fields: [branchId], references: [id])
+  assignedBranchIds   String[]     @default([])
+
+  // Admin-controlled visibility & write permissions
+  canSeeSensitiveData Boolean      @default(false)
+  canEditConfirmed    Boolean      @default(false)
+
+  createdBills        Bill[]       @relation("SupervisorBills")
+  receivedPays        PaymentLog[] @relation("ReceivedByStaff")
+}
+
+model Customer {
+  id                String           @id @default(cuid())
+  uniqueCustomerId  String           @unique
+  name              String
+  place             String
+  category          CustomerCategory
+  profilePictureUrl String?
+  mobileEncrypted   String
+  mobileHash        String           @unique
+  whatsappEncrypted String?
+  currentBalance    Decimal          @default(0.00) @db.Decimal(12, 2)
+  isVerifiedProfile Boolean          @default(true)
+  hideFromAccounts  Boolean          @default(false)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  bills             Bill[]
+  payments          PaymentLog[]
+
+  @@index([name])
+}
+
+model Bill {
+  id                String          @id @default(cuid())
+  billNumber        String          @unique
+  status            BillStatus      @default(DRAFT_WEIGHING)
+  isConfirmed       Boolean         @default(true)
+  hideFromAccounts  Boolean         @default(false)
+  customerId        String?
+  customer          Customer?       @relation(fields: [customerId], references: [id])
+  walkInName        String?
+  walkInPlace       String?
+  walkInMobileEnc   String?
+
+  branchId          String
+  branch            Branch          @relation(fields: [branchId], references: [id])
+  supervisorId      String
+  supervisor        User            @relation("SupervisorBills", fields: [supervisorId], references: [id])
+
+  vehicleNumber     String?
+  shedNumber        String?
+  batchNumber       String?
+
+  paperPrice        Decimal?        @db.Decimal(10, 2)
+  discountAmount    Decimal         @default(0.00) @db.Decimal(10, 2)
+  billingPrice      Decimal?        @db.Decimal(10, 2)
+
+  totalWeightKg     Decimal         @default(0.00) @db.Decimal(12, 2)
+  totalBirds        Int             @default(0)
+  averageWeightKg   Decimal         @default(0.00) @db.Decimal(10, 2)
+
+  labourRateApplied Decimal         @default(0.40) @db.Decimal(10, 2)
+  labourCharge      Decimal         @default(0.00) @db.Decimal(12, 2)
+  birdAmount        Decimal         @default(0.00) @db.Decimal(12, 2)
+  totalBillAmount   Decimal         @default(0.00) @db.Decimal(12, 2)
+
+  previousBalance   Decimal         @default(0.00) @db.Decimal(12, 2)
+  amountPaidNow     Decimal         @default(0.00) @db.Decimal(12, 2)
+  closingTotalDue   Decimal         @default(0.00) @db.Decimal(12, 2)
+
+  billedAt          DateTime        @default(now())
+  finalizedAt       DateTime?
+  updatedAt         DateTime        @updatedAt
+
+  weighItems        BillWeighItem[]
+  payments          PaymentLog[]
+}
+
+model BillWeighItem {
+  id         String   @id @default(cuid())
+  billId     String
+  bill       Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  serialNo   Int
+  weightKg   Decimal  @db.Decimal(10, 2)
+  birdsCount Int?
+  createdAt  DateTime @default(now())
+
+  @@unique([billId, serialNo])
+}
+
+model PaymentLog {
+  id            String        @id @default(cuid())
+  receiptNumber String        @unique
+  customerId    String
+  customer      Customer      @relation(fields: [customerId], references: [id])
+  billId        String?
+  bill          Bill?         @relation(fields: [billId], references: [id])
+  branchId      String
+  branch        Branch        @relation(fields: [branchId], references: [id])
+  receivedById  String
+  receivedBy    User          @relation("ReceivedByStaff", fields: [receivedById], references: [id])
+
+  totalPaid     Decimal       @db.Decimal(12, 2)
+  cashAmount    Decimal       @default(0.00) @db.Decimal(12, 2)
+  bankAmount    Decimal       @default(0.00) @db.Decimal(12, 2)
+  method        PaymentMethod
+  referenceNo   String?
+  proofImageUrl String?
+  notes         String?
+  paidAt        DateTime      @default(now())
+}
