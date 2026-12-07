@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const staffId = String(body.staffId || "").trim().toUpperCase();
-    const credential = String(body.credential || "").trim();
+    const credential = String(body.credential ?? body.pin ?? body.password ?? "").trim();
 
     if (!staffId || !credential) {
       return NextResponse.json(
@@ -30,15 +30,17 @@ export async function POST(req: NextRequest) {
 
     let isValid = false;
     if (user.role === "BILLING_SUPERVISOR") {
-      if (!user.pinHash) {
+      const targetHash = user.pinHash || user.passwordHash;
+      if (!targetHash) {
         return NextResponse.json({ error: "Supervisor PIN not set." }, { status: 401 });
       }
-      isValid = await bcrypt.compare(credential, user.pinHash);
+      isValid = await bcrypt.compare(credential, targetHash);
     } else {
-      if (!user.passwordHash) {
+      const targetHash = user.passwordHash || user.pinHash;
+      if (!targetHash) {
         return NextResponse.json({ error: "Password not configured." }, { status: 401 });
       }
-      isValid = await bcrypt.compare(credential, user.passwordHash);
+      isValid = await bcrypt.compare(credential, targetHash);
     }
 
     if (!isValid) {

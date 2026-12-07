@@ -63,6 +63,7 @@ model User {
   role                UserRole
   passwordHash        String?
   pinHash             String?
+  pinEncrypted        String?
   isActive            Boolean      @default(true)
   lastLoginAt         DateTime?
   createdAt           DateTime     @default(now())

@@ -31,6 +31,7 @@ export type UserMinAggregateOutputType = {
   role: $Enums.UserRole | null
   passwordHash: string | null
   pinHash: string | null
+  pinEncrypted: string | null
   isActive: boolean | null
   lastLoginAt: Date | null
   createdAt: Date | null
@@ -47,6 +48,7 @@ export type UserMaxAggregateOutputType = {
   role: $Enums.UserRole | null
   passwordHash: string | null
   pinHash: string | null
+  pinEncrypted: string | null
   isActive: boolean | null
   lastLoginAt: Date | null
   createdAt: Date | null
@@ -63,6 +65,7 @@ export type UserCountAggregateOutputType = {
   role: number
   passwordHash: number
   pinHash: number
+  pinEncrypted: number
   isActive: number
   lastLoginAt: number
   createdAt: number
@@ -82,6 +85,7 @@ export type UserMinAggregateInputType = {
   role?: true
   passwordHash?: true
   pinHash?: true
+  pinEncrypted?: true
   isActive?: true
   lastLoginAt?: true
   createdAt?: true
@@ -98,6 +102,7 @@ export type UserMaxAggregateInputType = {
   role?: true
   passwordHash?: true
   pinHash?: true
+  pinEncrypted?: true
   isActive?: true
   lastLoginAt?: true
   createdAt?: true
@@ -114,6 +119,7 @@ export type UserCountAggregateInputType = {
   role?: true
   passwordHash?: true
   pinHash?: true
+  pinEncrypted?: true
   isActive?: true
   lastLoginAt?: true
   createdAt?: true
@@ -204,6 +210,7 @@ export type UserGroupByOutputType = {
   role: $Enums.UserRole
   passwordHash: string | null
   pinHash: string | null
+  pinEncrypted: string | null
   isActive: boolean
   lastLoginAt: Date | null
   createdAt: Date
@@ -242,6 +249,7 @@ export type UserWhereInput = {
   role?: Prisma.EnumUserRoleFilter<"User"> | $Enums.UserRole
   passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
   pinHash?: Prisma.StringNullableFilter<"User"> | string | null
+  pinEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   lastLoginAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -262,6 +270,7 @@ export type UserOrderByWithRelationInput = {
   role?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
   pinHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  pinEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -285,6 +294,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   role?: Prisma.EnumUserRoleFilter<"User"> | $Enums.UserRole
   passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
   pinHash?: Prisma.StringNullableFilter<"User"> | string | null
+  pinEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   lastLoginAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -305,6 +315,7 @@ export type UserOrderByWithAggregationInput = {
   role?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
   pinHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  pinEncrypted?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -328,6 +339,7 @@ export type UserScalarWhereWithAggregatesInput = {
   role?: Prisma.EnumUserRoleWithAggregatesFilter<"User"> | $Enums.UserRole
   passwordHash?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   pinHash?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  pinEncrypted?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   isActive?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   lastLoginAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
@@ -345,6 +357,7 @@ export type UserCreateInput = {
   role: $Enums.UserRole
   passwordHash?: string | null
   pinHash?: string | null
+  pinEncrypted?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
@@ -364,6 +377,7 @@ export type UserUncheckedCreateInput = {
   role: $Enums.UserRole
   passwordHash?: string | null
   pinHash?: string | null
+  pinEncrypted?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
@@ -383,6 +397,7 @@ export type UserUpdateInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pinHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pinEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -402,6 +417,7 @@ export type UserUncheckedUpdateInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pinHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pinEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -421,6 +437,7 @@ export type UserCreateManyInput = {
   role: $Enums.UserRole
   passwordHash?: string | null
   pinHash?: string | null
+  pinEncrypted?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
@@ -438,6 +455,7 @@ export type UserUpdateManyMutationInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pinHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pinEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -454,6 +472,7 @@ export type UserUncheckedUpdateManyInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pinHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pinEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -481,6 +500,7 @@ export type UserCountOrderByAggregateInput = {
   role?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   pinHash?: Prisma.SortOrder
+  pinEncrypted?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -498,6 +518,7 @@ export type UserMaxOrderByAggregateInput = {
   role?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   pinHash?: Prisma.SortOrder
+  pinEncrypted?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -514,6 +535,7 @@ export type UserMinOrderByAggregateInput = {
   role?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   pinHash?: Prisma.SortOrder
+  pinEncrypted?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -622,6 +644,7 @@ export type UserCreateWithoutBranchInput = {
   role: $Enums.UserRole
   passwordHash?: string | null
   pinHash?: string | null
+  pinEncrypted?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
@@ -640,6 +663,7 @@ export type UserUncheckedCreateWithoutBranchInput = {
   role: $Enums.UserRole
   passwordHash?: string | null
   pinHash?: string | null
+  pinEncrypted?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
@@ -687,6 +711,7 @@ export type UserScalarWhereInput = {
   role?: Prisma.EnumUserRoleFilter<"User"> | $Enums.UserRole
   passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
   pinHash?: Prisma.StringNullableFilter<"User"> | string | null
+  pinEncrypted?: Prisma.StringNullableFilter<"User"> | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   lastLoginAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
@@ -704,6 +729,7 @@ export type UserCreateWithoutCreatedBillsInput = {
   role: $Enums.UserRole
   passwordHash?: string | null
   pinHash?: string | null
+  pinEncrypted?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
@@ -722,6 +748,7 @@ export type UserUncheckedCreateWithoutCreatedBillsInput = {
   role: $Enums.UserRole
   passwordHash?: string | null
   pinHash?: string | null
+  pinEncrypted?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
@@ -756,6 +783,7 @@ export type UserUpdateWithoutCreatedBillsInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pinHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pinEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -774,6 +802,7 @@ export type UserUncheckedUpdateWithoutCreatedBillsInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pinHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pinEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -792,6 +821,7 @@ export type UserCreateWithoutReceivedPaysInput = {
   role: $Enums.UserRole
   passwordHash?: string | null
   pinHash?: string | null
+  pinEncrypted?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
@@ -810,6 +840,7 @@ export type UserUncheckedCreateWithoutReceivedPaysInput = {
   role: $Enums.UserRole
   passwordHash?: string | null
   pinHash?: string | null
+  pinEncrypted?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
@@ -844,6 +875,7 @@ export type UserUpdateWithoutReceivedPaysInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pinHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pinEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -862,6 +894,7 @@ export type UserUncheckedUpdateWithoutReceivedPaysInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pinHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pinEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -880,6 +913,7 @@ export type UserCreateManyBranchInput = {
   role: $Enums.UserRole
   passwordHash?: string | null
   pinHash?: string | null
+  pinEncrypted?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
   createdAt?: Date | string
@@ -896,6 +930,7 @@ export type UserUpdateWithoutBranchInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pinHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pinEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -914,6 +949,7 @@ export type UserUncheckedUpdateWithoutBranchInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pinHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pinEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -932,6 +968,7 @@ export type UserUncheckedUpdateManyWithoutBranchInput = {
   role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
   passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   pinHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pinEncrypted?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -988,6 +1025,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   role?: boolean
   passwordHash?: boolean
   pinHash?: boolean
+  pinEncrypted?: boolean
   isActive?: boolean
   lastLoginAt?: boolean
   createdAt?: boolean
@@ -1009,6 +1047,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   role?: boolean
   passwordHash?: boolean
   pinHash?: boolean
+  pinEncrypted?: boolean
   isActive?: boolean
   lastLoginAt?: boolean
   createdAt?: boolean
@@ -1027,6 +1066,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   role?: boolean
   passwordHash?: boolean
   pinHash?: boolean
+  pinEncrypted?: boolean
   isActive?: boolean
   lastLoginAt?: boolean
   createdAt?: boolean
@@ -1045,6 +1085,7 @@ export type UserSelectScalar = {
   role?: boolean
   passwordHash?: boolean
   pinHash?: boolean
+  pinEncrypted?: boolean
   isActive?: boolean
   lastLoginAt?: boolean
   createdAt?: boolean
@@ -1055,7 +1096,7 @@ export type UserSelectScalar = {
   canEditConfirmed?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "staffId" | "fullName" | "role" | "passwordHash" | "pinHash" | "isActive" | "lastLoginAt" | "createdAt" | "updatedAt" | "branchId" | "assignedBranchIds" | "canSeeSensitiveData" | "canEditConfirmed", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "staffId" | "fullName" | "role" | "passwordHash" | "pinHash" | "pinEncrypted" | "isActive" | "lastLoginAt" | "createdAt" | "updatedAt" | "branchId" | "assignedBranchIds" | "canSeeSensitiveData" | "canEditConfirmed", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   branch?: boolean | Prisma.User$branchArgs<ExtArgs>
   createdBills?: boolean | Prisma.User$createdBillsArgs<ExtArgs>
@@ -1083,6 +1124,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     role: $Enums.UserRole
     passwordHash: string | null
     pinHash: string | null
+    pinEncrypted: string | null
     isActive: boolean
     lastLoginAt: Date | null
     createdAt: Date
@@ -1523,6 +1565,7 @@ export interface UserFieldRefs {
   readonly role: Prisma.FieldRef<"User", 'UserRole'>
   readonly passwordHash: Prisma.FieldRef<"User", 'String'>
   readonly pinHash: Prisma.FieldRef<"User", 'String'>
+  readonly pinEncrypted: Prisma.FieldRef<"User", 'String'>
   readonly isActive: Prisma.FieldRef<"User", 'Boolean'>
   readonly lastLoginAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>

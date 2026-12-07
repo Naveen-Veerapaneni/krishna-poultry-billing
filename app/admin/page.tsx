@@ -18,6 +18,7 @@ interface StaffUser {
   staffId: string;
   fullName: string;
   role: "ADMIN" | "ACCOUNTS_MANAGER" | "BILLING_SUPERVISOR";
+  pin?: string | null;
   isActive: boolean;
   assignedBranchIds: string[];
   canSeeSensitiveData: boolean;
@@ -67,6 +68,18 @@ export default function AdminSetupPage() {
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   const [creatingStaff, setCreatingStaff] = useState(false);
 
+  // PIN visibility & inline reset state
+  const [revealedPins, setRevealedPins] = useState<Record<string, boolean>>({});
+  const [resetPinInputs, setResetPinInputs] = useState<Record<string, string>>({});
+  const [editingPinUserId, setEditingPinUserId] = useState<string | null>(null);
+
+  // Admin Self Account Security Form
+  const [adminStaffId, setAdminStaffId] = useState("");
+  const [adminFullName, setAdminFullName] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newAdminPassword, setNewAdminPassword] = useState("");
+  const [savingAdminAccount, setSavingAdminAccount] = useState(false);
+
   async function loadAdminData() {
     setLoading(true);
     setError("");
@@ -85,9 +98,16 @@ export default function AdminSetupPage() {
       if (!res.ok) {
         setError(data.error || `Error ${res.status}: Admin access denied.`);
       } else {
-        setUsers(data.users || []);
+        const loadedUsers: StaffUser[] = data.users || [];
+        setUsers(loadedUsers);
         setBranches(data.branches || []);
         setCustomers(data.customers || []);
+
+        const currentAdmin = loadedUsers.find((u) => u.role === "ADMIN");
+        if (currentAdmin) {
+          setAdminStaffId(currentAdmin.staffId);
+          setAdminFullName(currentAdmin.fullName);
+        }
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load admin settings.");
@@ -287,9 +307,21 @@ export default function AdminSetupPage() {
     if (!res.ok) {
       setError(data.error || "Failed to update permission.");
     } else {
-      setMessage("Permissions updated.");
+      setMessage("Staff settings updated.");
       await loadAdminData();
     }
+  }
+
+  async function handleSaveNewPin(userId: string) {
+    const newPin = (resetPinInputs[userId] || "").trim();
+    if (!newPin) {
+      setError("Enter a new PIN before saving.");
+      return;
+    }
+    await updateStaffPermission(userId, { newPin });
+    setEditingPinUserId(null);
+    setResetPinInputs((prev) => ({ ...prev, [userId]: "" }));
+    setRevealedPins((prev) => ({ ...prev, [userId]: true }));
   }
 
   async function handleDeleteStaff(u: StaffUser) {
@@ -320,6 +352,43 @@ export default function AdminSetupPage() {
     if (res.ok) {
       setMessage("Customer encryption setting updated.");
       await loadAdminData();
+    }
+  }
+
+  async function handleUpdateAdminAccount(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    setSavingAdminAccount(true);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target: "SELF_ACCOUNT",
+          staffId: adminStaffId,
+          fullName: adminFullName,
+          currentPassword,
+          newPassword: newAdminPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to update Admin credentials.");
+      } else {
+        setMessage(data.message || "Admin credentials updated. Redirecting to login...");
+        setCurrentPassword("");
+        setNewAdminPassword("");
+        setTimeout(async () => {
+          await fetch("/api/auth/logout", { method: "POST" });
+          router.push("/login");
+          router.refresh();
+        }, 1200);
+      }
+    } catch {
+      setError("Network error updating Admin credentials.");
+    } finally {
+      setSavingAdminAccount(false);
     }
   }
 
@@ -613,11 +682,13 @@ export default function AdminSetupPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Password *</label>
+              <label className="block text-xs text-slate-400 mb-1">
+                {role === "BILLING_SUPERVISOR" ? "Supervisor PIN *" : "Password *"}
+              </label>
               <input
-                type="password"
+                type="text"
                 required
-                placeholder="Set password"
+                placeholder={role === "BILLING_SUPERVISOR" ? "e.g. 1234" : "Set password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
@@ -662,11 +733,11 @@ export default function AdminSetupPage() {
           </button>
         </form>
 
-        {/* SECTION 3: STAFF MULTI-BRANCH & DECRYPT / WRITE PERMISSION TOGGLES */}
+        {/* SECTION 3: STAFF MULTI-BRANCH, PIN VIEW & PERMISSION TOGGLES */}
         <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
           <div className="px-6 py-4 border-b border-slate-800">
             <h2 className="font-bold text-white">
-              3. Staff Branch Access &amp; Decryption / Write Overrides
+              3. Staff Branch Access, PINs &amp; Decryption / Write Overrides
             </h2>
           </div>
           <div className="divide-y divide-slate-800">
@@ -675,17 +746,82 @@ export default function AdminSetupPage() {
                 key={u.id}
                 className="p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-white">{u.fullName}</span>
                     <span className="font-mono text-xs text-amber-400">({u.staffId})</span>
                     <span className="px-2 py-0.5 rounded bg-slate-800 text-[11px] font-semibold text-slate-300">
                       {u.role}
                     </span>
+
+                    {u.role === "BILLING_SUPERVISOR" && (
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-slate-950 border border-slate-800">
+                        <span className="text-[11px] text-slate-400">PIN:</span>
+                        <span className="font-mono text-xs font-bold text-amber-400">
+                          {revealedPins[u.id]
+                            ? u.pin || "Click Reset PIN"
+                            : "••••"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedPins((prev) => ({
+                              ...prev,
+                              [u.id]: !prev[u.id],
+                            }))
+                          }
+                          className="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"
+                        >
+                          {revealedPins[u.id] ? "Hide" : "Show"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingPinUserId(
+                              editingPinUserId === u.id ? null : u.id
+                            )
+                          }
+                          className="text-[11px] px-2 py-0.5 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 cursor-pointer"
+                        >
+                          Reset PIN
+                        </button>
+                      </div>
+                    )}
                   </div>
 
+                  {editingPinUserId === u.id && (
+                    <div className="flex items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        placeholder="Enter new PIN (e.g. 1234)"
+                        value={resetPinInputs[u.id] || ""}
+                        onChange={(e) =>
+                          setResetPinInputs((prev) => ({
+                            ...prev,
+                            [u.id]: e.target.value,
+                          }))
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-mono w-44"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleSaveNewPin(u.id)}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer"
+                      >
+                        Save PIN
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingPinUserId(null)}
+                        className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+
                   {u.role === "BILLING_SUPERVISOR" && (
-                    <div className="flex flex-wrap gap-1.5 mt-2">
+                    <div className="flex flex-wrap gap-1.5 pt-1">
                       {branches.map((b) => {
                         const assigned = u.assignedBranchIds.includes(b.id);
                         return (
@@ -804,6 +940,81 @@ export default function AdminSetupPage() {
             </div>
           </div>
         )}
+
+        {/* SECTION 5: ADMIN OWN USERNAME & PASSWORD SETTINGS */}
+        <form
+          onSubmit={handleUpdateAdminAccount}
+          className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4"
+        >
+          <div>
+            <h2 className="text-lg font-bold text-white">
+              5. Admin Account Security (Change Own Username &amp; Password)
+            </h2>
+            <p className="text-xs text-slate-400">
+              Update your Admin Staff ID (login username), display name, or password. You will be signed out automatically after saving.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">
+                Admin Username (Staff ID) *
+              </label>
+              <input
+                type="text"
+                required
+                value={adminStaffId}
+                onChange={(e) => setAdminStaffId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white uppercase font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">
+                Admin Full Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={adminFullName}
+                onChange={(e) => setAdminFullName(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">
+                Current Password *
+              </label>
+              <input
+                type="password"
+                required
+                placeholder="Required to confirm"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-slate-400 mb-1">
+                New Password (Optional)
+              </label>
+              <input
+                type="password"
+                placeholder="Leave blank to keep same"
+                value={newAdminPassword}
+                onChange={(e) => setNewAdminPassword(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={savingAdminAccount}
+            className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer"
+          >
+            {savingAdminAccount ? "Updating..." : "Update Admin Username & Password"}
+          </button>
+        </form>
       </div>
     </div>
   );

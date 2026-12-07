@@ -109,6 +109,7 @@ export const UserScalarFieldEnum = {
   role: 'role',
   passwordHash: 'passwordHash',
   pinHash: 'pinHash',
+  pinEncrypted: 'pinEncrypted',
   isActive: 'isActive',
   lastLoginAt: 'lastLoginAt',
   createdAt: 'createdAt',
