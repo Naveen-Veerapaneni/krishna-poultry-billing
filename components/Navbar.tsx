@@ -12,6 +12,7 @@ interface NavbarProps {
 export default function Navbar({ fullName, role, staffId }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const isDashboard = pathname === "/dashboard";
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -39,24 +40,26 @@ export default function Navbar({ fullName, role, staffId }: NavbarProps) {
             </span>
           </Link>
 
-          <nav className="flex items-center gap-1 sm:gap-2">
-            {navItems.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
-                    active
-                      ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                      : "text-slate-300 hover:text-white hover:bg-slate-800"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+          {!isDashboard && (
+            <nav className="flex items-center gap-1 sm:gap-2">
+              {navItems.map((item) => {
+                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`px-3 py-2 rounded-lg text-sm font-medium transition ${
+                      active
+                        ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
+                        : "text-slate-300 hover:text-white hover:bg-slate-800"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
