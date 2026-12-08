@@ -15,11 +15,16 @@ export async function GET(req: NextRequest) {
   const branchId = searchParams.get("branchId");
 
   const whereClause: Record<string, unknown> = {};
-  if (status && ["DRAFT_WEIGHING", "PENDING_RATE", "FINALIZED", "CANCELLED"].includes(status)) {
+  if (
+    status &&
+    ["DRAFT_WEIGHING", "PENDING_RATE", "FINALIZED", "CANCELLED"].includes(status)
+  ) {
     whereClause.status = status;
   }
-  if (session.role === "BILLING_SUPERVISOR" && session.branchId) {
-    whereClause.branchId = session.branchId;
+
+  // Supervisors see every bill they personally created (Registered & Walk-In across all assigned branches)
+  if (session.role === "BILLING_SUPERVISOR") {
+    whereClause.supervisorId = session.userId;
   } else if (branchId) {
     whereClause.branchId = branchId;
   }
@@ -27,9 +32,11 @@ export async function GET(req: NextRequest) {
   const bills = await prisma.bill.findMany({
     where: whereClause,
     orderBy: { billedAt: "desc" },
-    take: 50,
+    take: 100,
     include: {
-      customer: { select: { id: true, uniqueCustomerId: true, name: true, place: true } },
+      customer: {
+        select: { id: true, uniqueCustomerId: true, name: true, place: true },
+      },
       branch: { select: { name: true, branchCode: true } },
       supervisor: { select: { fullName: true, staffId: true } },
     },
@@ -38,13 +45,15 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     bills: bills.map((b) => ({
       ...b,
+      displayCustomerName: b.customer?.name || b.walkInName || "Walk-in Customer",
+      displayCustomerPlace: b.customer?.place || b.walkInPlace || "Walk-in",
       paperPrice: b.paperPrice !== null ? Number(b.paperPrice) : null,
       discountAmount: Number(b.discountAmount),
       billingPrice: b.billingPrice !== null ? Number(b.billingPrice) : null,
       totalWeightKg: Number(b.totalWeightKg),
       averageWeightKg: Number(b.averageWeightKg),
-      labourRateApplied: Number(b.labourRateApplied),
-      labourCharge: Number(b.labourCharge),
+      labourRateApplied: 0,
+      labourCharge: 0,
       birdAmount: Number(b.birdAmount),
       totalBillAmount: Number(b.totalBillAmount),
       previousBalance: Number(b.previousBalance),
@@ -65,13 +74,19 @@ export async function POST(req: NextRequest) {
     const customerId = body.customerId ? String(body.customerId).trim() : null;
     const walkInName = body.walkInName ? String(body.walkInName).trim() : null;
     const walkInPlace = body.walkInPlace ? String(body.walkInPlace).trim() : null;
-    const walkInMobileRaw = body.walkInMobile ? String(body.walkInMobile).trim() : null;
+    const walkInMobileRaw = body.walkInMobile
+      ? String(body.walkInMobile).trim()
+      : null;
 
     let branchId =
-      (body.branchId ? String(body.branchId).trim() : null) || session.branchId || null;
+      (body.branchId ? String(body.branchId).trim() : null) ||
+      session.branchId ||
+      null;
 
     if (!branchId) {
-      const defaultBranch = await prisma.branch.findFirst({ orderBy: { createdAt: "asc" } });
+      const defaultBranch = await prisma.branch.findFirst({
+        orderBy: { createdAt: "asc" },
+      });
       branchId = defaultBranch?.id || null;
     }
 
@@ -108,29 +123,32 @@ export async function POST(req: NextRequest) {
     );
 
     if (weighItems.length === 0) {
-      return NextResponse.json({ error: "At least one weighing row is required." }, { status: 400 });
+      return NextResponse.json(
+        { error: "At least one weighing row is required." },
+        { status: 400 }
+      );
     }
-
-    const settings = await prisma.systemSetting.upsert({
-      where: { id: "DEFAULT" },
-      update: {},
-      create: { id: "DEFAULT", companyName: "KRISHNA POULTRY FARMS", labourRatePerBird: 0.4 },
-    });
 
     let previousBalance = 0;
     if (customerId) {
       const cust = await prisma.customer.findUnique({ where: { id: customerId } });
       if (!cust) {
-        return NextResponse.json({ error: "Selected customer not found." }, { status: 404 });
+        return NextResponse.json(
+          { error: "Selected customer not found." },
+          { status: 404 }
+        );
       }
       previousBalance = Number(cust.currentBalance);
     }
 
     const paperPrice =
-      body.paperPrice !== undefined && body.paperPrice !== null && Number(body.paperPrice) > 0
+      body.paperPrice !== undefined &&
+      body.paperPrice !== null &&
+      Number(body.paperPrice) > 0
         ? Number(body.paperPrice)
         : null;
-    const discountAmount = body.discountAmount !== undefined ? Number(body.discountAmount) || 0 : 0;
+    const discountAmount =
+      body.discountAmount !== undefined ? Number(body.discountAmount) || 0 : 0;
 
     const splitPayments: Array<{
       mode: string;
@@ -147,11 +165,12 @@ export async function POST(req: NextRequest) {
           )
         : Number(body.amountPaidNow) || 0;
 
+    // Calculate bill totals with labourRatePerBird = 0 (labour charge removed)
     const totals = calculateBillTotals({
       weighItems,
       paperPrice,
       discountAmount,
-      labourRatePerBird: Number(settings.labourRatePerBird),
+      labourRatePerBird: 0,
       previousBalance,
       amountPaidNow,
     });
@@ -162,7 +181,8 @@ export async function POST(req: NextRequest) {
         : totals.totalBirds;
     const finalAverageWeight =
       finalTotalBirds > 0
-        ? Math.round((totals.totalWeightKg / finalTotalBirds + Number.EPSILON) * 1000) / 1000
+        ? Math.round((totals.totalWeightKg / finalTotalBirds + Number.EPSILON) * 1000) /
+          1000
         : totals.averageWeightKg;
 
     const isFinalized = totals.billingPrice !== null && totals.billingPrice > 0;
@@ -171,11 +191,27 @@ export async function POST(req: NextRequest) {
     const branch = await prisma.branch.findUnique({ where: { id: branchId } });
     const prefix = branch ? branch.branchCode : "KPF";
     const count = await prisma.bill.count();
-    const billNumber = `${prefix}-${new Date().getFullYear()}-${String(count + 1).padStart(5, "0")}`;
+    const billNumber = `${prefix}-${new Date().getFullYear()}-${String(
+      count + 1
+    ).padStart(5, "0")}`;
 
-    const vehicleNumber = (body.vehicleNumber || body.vehicleNo || "").trim().toUpperCase() || null;
+    const vehicleNumber =
+      (body.vehicleNumber || body.vehicleNo || "").trim().toUpperCase() || null;
     const shedNumber = (body.shedNumber || body.shedNo || "").trim() || null;
-    const batchNumber = (body.batchNumber || body.batchNo || "").trim() || null;
+
+    // Parse Date + Time In and Billing Date
+    let billedAtDate = new Date();
+    if (body.entryDate) {
+      const timeStr = body.timeIn || "00:00";
+      const parsed = new Date(`${body.entryDate}T${timeStr}:00`);
+      if (!isNaN(parsed.getTime())) billedAtDate = parsed;
+    }
+
+    let billingDateObj: Date | null = isFinalized ? new Date() : null;
+    if (body.billingDate) {
+      const parsedBillDate = new Date(`${body.billingDate}T12:00:00`);
+      if (!isNaN(parsedBillDate.getTime())) billingDateObj = parsedBillDate;
+    }
 
     const walkInMobileEnc = walkInMobileRaw
       ? encryptMobile(normalizeIndianMobile(walkInMobileRaw))
@@ -194,21 +230,22 @@ export async function POST(req: NextRequest) {
           supervisorId: session.userId,
           vehicleNumber,
           shedNumber,
-          batchNumber,
+          batchNumber: null,
           paperPrice: totals.billingPrice !== null ? paperPrice : null,
           discountAmount: totals.billingPrice !== null ? discountAmount : 0,
           billingPrice: totals.billingPrice,
           totalWeightKg: totals.totalWeightKg,
           totalBirds: finalTotalBirds,
           averageWeightKg: finalAverageWeight,
-          labourRateApplied: Number(settings.labourRatePerBird),
-          labourCharge: totals.labourCharge,
+          labourRateApplied: 0,
+          labourCharge: 0,
           birdAmount: totals.birdAmount,
-          totalBillAmount: totals.totalBillAmount,
+          totalBillAmount: totals.birdAmount,
           previousBalance: totals.previousBalance,
           amountPaidNow: totals.amountPaidNow,
           closingTotalDue: totals.closingTotalDue,
-          finalizedAt: isFinalized ? new Date() : null,
+          billedAt: billedAtDate,
+          finalizedAt: billingDateObj,
           weighItems: {
             create: weighItems.map((row, idx) => ({
               serialNo: idx + 1,
@@ -224,7 +261,6 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      // Log counter payments into PaymentLog using exact schema fields
       if (customerId && splitPayments.length > 0 && amountPaidNow > 0) {
         let cashAmount = 0;
         let bankAmount = 0;

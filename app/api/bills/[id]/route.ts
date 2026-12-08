@@ -40,7 +40,7 @@ export async function GET(
       return NextResponse.json({ error: "Bill not found." }, { status: 404 });
     }
 
-    // Supervisor can ONLY view bills he personally wrote
+    // Supervisor can view any bill they wrote (Registered or Walk-In)
     if (session.role === "BILLING_SUPERVISOR" && bill.supervisorId !== session.userId) {
       return NextResponse.json(
         { error: "Access denied. You can only view bills you wrote." },
@@ -78,7 +78,7 @@ export async function GET(
         averageWeightKg: Number(bill.averageWeightKg),
         billingPrice: bill.billingPrice !== null ? Number(bill.billingPrice) : null,
         birdAmount: Number(bill.birdAmount),
-        labourCharge: Number(bill.labourCharge),
+        labourCharge: 0,
         totalBillAmount: Number(bill.totalBillAmount),
         previousBalance: Number(bill.previousBalance),
         amountPaidNow: Number(bill.amountPaidNow),
@@ -90,14 +90,23 @@ export async function GET(
     return NextResponse.json({
       bill: {
         ...bill,
-        paperPrice: maskForAccounts ? null : bill.paperPrice !== null ? Number(bill.paperPrice) : null,
+        displayCustomerName: bill.customer?.name || bill.walkInName || "Walk-in Customer",
+        displayCustomerPlace: bill.customer?.place || bill.walkInPlace || "Walk-in",
+        paperPrice: maskForAccounts
+          ? null
+          : bill.paperPrice !== null
+          ? Number(bill.paperPrice)
+          : null,
         discountAmount: maskForAccounts ? 0 : Number(bill.discountAmount),
-        billingPrice:
-          maskForAccounts ? null : bill.billingPrice !== null ? Number(bill.billingPrice) : null,
+        billingPrice: maskForAccounts
+          ? null
+          : bill.billingPrice !== null
+          ? Number(bill.billingPrice)
+          : null,
         totalWeightKg: Number(bill.totalWeightKg),
         averageWeightKg: Number(bill.averageWeightKg),
-        labourRateApplied: Number(bill.labourRateApplied),
-        labourCharge: maskForAccounts ? 0 : Number(bill.labourCharge),
+        labourRateApplied: 0,
+        labourCharge: 0,
         birdAmount: maskForAccounts ? 0 : Number(bill.birdAmount),
         totalBillAmount: maskForAccounts ? 0 : Number(bill.totalBillAmount),
         previousBalance: maskForAccounts ? 0 : Number(bill.previousBalance),
@@ -132,7 +141,6 @@ export async function PATCH(
   const isAdmin = session.role === "ADMIN";
   const hasWriteOverride = Boolean(staffUser?.canEditConfirmed);
 
-  // Only Admin or staff explicitly granted canEditConfirmed by Admin can modify confirmed bills
   if (!isAdmin && !hasWriteOverride) {
     return NextResponse.json(
       { error: "Confirmed bills are locked. Only Admin can edit or finalize them." },
@@ -154,16 +162,24 @@ export async function PATCH(
     }
 
     if (bill.status === "CANCELLED") {
-      return NextResponse.json({ error: "Cancelled bills cannot be modified." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Cancelled bills cannot be modified." },
+        { status: 400 }
+      );
     }
 
     const paperPrice = Number(body.paperPrice);
     const discountAmount = Number(body.discountAmount) || 0;
     const amountPaidNow =
-      body.amountPaidNow !== undefined ? Number(body.amountPaidNow) : Number(bill.amountPaidNow);
+      body.amountPaidNow !== undefined
+        ? Number(body.amountPaidNow)
+        : Number(bill.amountPaidNow);
 
     if (Number.isNaN(paperPrice) || paperPrice <= 0) {
-      return NextResponse.json({ error: "Valid paper price is required." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Valid paper price is required." },
+        { status: 400 }
+      );
     }
 
     const currentCustomerBalance = bill.customer
@@ -172,7 +188,8 @@ export async function PATCH(
 
     const basePreviousBalance =
       bill.status === "FINALIZED" && bill.customer
-        ? currentCustomerBalance - (Number(bill.totalBillAmount) - Number(bill.amountPaidNow))
+        ? currentCustomerBalance -
+          (Number(bill.totalBillAmount) - Number(bill.amountPaidNow))
         : currentCustomerBalance;
 
     const totals = calculateBillTotals({
@@ -182,7 +199,7 @@ export async function PATCH(
       })),
       paperPrice,
       discountAmount,
-      labourRatePerBird: Number(bill.labourRateApplied),
+      labourRatePerBird: 0,
       previousBalance: basePreviousBalance,
       amountPaidNow,
     });
@@ -196,9 +213,10 @@ export async function PATCH(
           paperPrice,
           discountAmount,
           billingPrice: totals.billingPrice,
-          labourCharge: totals.labourCharge,
+          labourRateApplied: 0,
+          labourCharge: 0,
           birdAmount: totals.birdAmount,
-          totalBillAmount: totals.totalBillAmount,
+          totalBillAmount: totals.birdAmount,
           previousBalance: totals.previousBalance,
           amountPaidNow: totals.amountPaidNow,
           closingTotalDue: totals.closingTotalDue,
@@ -224,7 +242,10 @@ export async function PATCH(
     return NextResponse.json({ success: true, bill: updatedBill });
   } catch (error) {
     console.error("Finalize bill error:", error);
-    return NextResponse.json({ error: "Failed to finalize bill." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to finalize bill." },
+      { status: 500 }
+    );
   }
 }
 
@@ -235,7 +256,10 @@ export async function DELETE(
   const session = await getServerSession();
   if (!session || session.role !== "ADMIN") {
     return NextResponse.json(
-      { error: "Confirmed bills cannot be deleted by Supervisor or Accounts. Admin only." },
+      {
+        error:
+          "Confirmed bills cannot be deleted by Supervisor or Accounts. Admin only.",
+      },
       { status: 403 }
     );
   }
